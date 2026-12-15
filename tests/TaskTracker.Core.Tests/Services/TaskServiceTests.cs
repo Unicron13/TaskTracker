@@ -81,19 +81,18 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public void GetOverdue_MultipleTasks_ReturnsOrderedTaskItems()
+    public void GetOverdue_MultipleTasks_ReturnsOrderedTaskItemsByDueDate()
     {
         // Given
-        _repository.Add("Task", Priority.High, _yesterday);
-        _repository.Add("Task", Priority.Medium, _yesterday);
-        _repository.Add("Task", Priority.Low, _yesterday.AddDays(-1));
+        var earliest = _repository.Add("Task", Priority.High, _yesterday);
+        var middle = _repository.Add("Task", Priority.High, _yesterday.AddDays(-1));
+        var latest = _repository.Add("Task", Priority.High, _yesterday.AddDays(-2));
+        TaskItem[] expected = [latest, middle, earliest];
 
         // When
         var result = _service.GetOverdue(_today);
-        int[] orderedTasks = [.. result.Select(task => task.Id)];
-        int[] expected = [3, 1, 2];
 
         // Then
-        Assert.Equal(expected, orderedTasks);
+        Assert.Equal(expected, result);
     }
 }
