@@ -1,0 +1,99 @@
+using TaskTracker.Core.Models;
+using TaskTracker.Core.Repositories;
+using TaskTracker.Core.Services;
+
+namespace TaskTracker.Core.Tests.Services;
+
+public class TaskServiceTests
+{
+    private readonly InMemoryTaskRepository _repository;
+    private readonly TaskService _service;
+    private readonly DateOnly _today;
+    private readonly DateOnly _tomorrow;
+    private readonly DateOnly _yesterday;
+
+    public TaskServiceTests()
+    {
+        _repository = new InMemoryTaskRepository();
+        _service = new TaskService(_repository);
+        _today = new DateOnly(2026, 11, 27);
+        _tomorrow = _today.AddDays(1);
+        _yesterday = _today.AddDays(-1);
+    }
+
+    [Fact]
+    public void Constructor_NullArgument_ThrowsArgumentNullException()
+    {
+        // Given + When + Then
+        Assert.Throws<ArgumentNullException>(() => new TaskService(null!));
+    }
+
+    [Fact]
+    public void GetPending_SomeTaskItemsAreCompleted_ExcludesCompletedTaskItems()
+    {
+        // Given
+        var task1 = _repository.Add("task 1", Priority.Medium, _today);
+        _repository.Add("task2", Priority.Medium);
+
+        // When
+        task1.Complete();
+
+        // Then
+        Assert.Single(_service.GetPending());
+    }
+
+    [Fact]
+    public void GetOverdue_CompletedTaskWithPastDueDate_IsExcluded()
+    {
+        // Given
+        var completedExpiredTask = _repository.Add("Completed expired task", Priority.Medium, _yesterday);
+        completedExpiredTask.Complete();
+
+        var expiredUncompletedTask = _repository.Add("Expired completed task", Priority.Medium, _yesterday);
+
+        // When + Then
+        var result = Assert.Single(_service.GetOverdue(_today));
+        Assert.Same(expiredUncompletedTask, result);
+    }
+
+    [Fact]
+    public void GetOverdue_TaskWithoutDueDate_IsExcluded()
+    {
+        // Given
+        var taskWithDueDate = _repository.Add("Task with due date", Priority.Medium, _yesterday);
+        _repository.Add("Task without due date", Priority.Medium);
+
+        // When + Then
+        var result = Assert.Single(_service.GetOverdue(_today));
+        Assert.Same(taskWithDueDate, result);
+    }
+
+    [Fact]
+    public void GetOverdue_TaskWithTodayDueDate_IsExcluded()
+    {
+        // Given
+        var includedTaskItem = _repository.Add("Task item", Priority.Medium, _yesterday);
+        _repository.Add("Task with today due date", Priority.Medium, _today);
+
+        // When + Then
+        var result = Assert.Single(_service.GetOverdue(_today));
+        Assert.Same(includedTaskItem, result);
+    }
+
+    [Fact]
+    public void GetOverdue_MultipleTasks_ReturnsOrderedTaskItems()
+    {
+        // Given
+        _repository.Add("Task", Priority.High, _yesterday);
+        _repository.Add("Task", Priority.Medium, _yesterday);
+        _repository.Add("Task", Priority.Low, _yesterday.AddDays(-1));
+
+        // When
+        var result = _service.GetOverdue(_today);
+        int[] orderedTasks = [.. result.Select(task => task.Id)];
+        int[] expected = [3, 1, 2];
+
+        // Then
+        Assert.Equal(expected, orderedTasks);
+    }
+}
