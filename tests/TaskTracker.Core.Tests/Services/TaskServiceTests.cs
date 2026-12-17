@@ -95,4 +95,30 @@ public class TaskServiceTests
         // Then
         Assert.Equal(expected, result);
     }
+
+    [Fact]
+    public void GetOverdue_TasksWithSameDueDate_ReturnsOrderedTaskItemsByPriority()
+    {
+        // Given
+        var medium = _repository.Add("Medium priority", Priority.Medium, _yesterday);
+        var low = _repository.Add("Low priority", Priority.Low, _yesterday);
+        var high = _repository.Add("High priority", Priority.High, _yesterday);
+        TaskItem[] expected = [high, medium, low];
+
+        // When
+        var result = _service.GetOverdue(_today);
+
+        // Then
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void GetOverdue_TaskWithFutureDueDate_IsExcluded()
+    {
+        // Given
+        _repository.Add("Future due date", Priority.Medium, _tomorrow);
+
+        // When + Then
+        Assert.Empty(_service.GetOverdue(_today));
+    }
 }
