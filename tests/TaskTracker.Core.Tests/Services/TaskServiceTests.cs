@@ -32,14 +32,14 @@ public class TaskServiceTests
     public void GetPending_SomeTaskItemsAreCompleted_ExcludesCompletedTaskItems()
     {
         // Given
-        var task1 = _repository.Add("task 1", Priority.Medium, _today);
-        _repository.Add("task2", Priority.Medium);
+        var completed = _repository.Add("task 1", Priority.Medium);
+        var pending = _repository.Add("task2", Priority.Medium);
 
-        // When
-        task1.Complete();
+        completed.Complete();
 
-        // Then
-        Assert.Single(_service.GetPending());
+        // When + Then
+        var expected = Assert.Single(_service.GetPending());
+        Assert.Same(expected, pending);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class TaskServiceTests
         var completedExpiredTask = _repository.Add("Completed expired task", Priority.Medium, _yesterday);
         completedExpiredTask.Complete();
 
-        var expiredUncompletedTask = _repository.Add("Expired completed task", Priority.Medium, _yesterday);
+        var expiredUncompletedTask = _repository.Add("Expired uncompleted task", Priority.Medium, _yesterday);
 
         // When + Then
         var result = Assert.Single(_service.GetOverdue(_today));
@@ -84,10 +84,10 @@ public class TaskServiceTests
     public void GetOverdue_MultipleTasks_ReturnsOrderedTaskItemsByDueDate()
     {
         // Given
-        var earliest = _repository.Add("Task", Priority.High, _yesterday);
+        var latest = _repository.Add("Task", Priority.High, _yesterday);
         var middle = _repository.Add("Task", Priority.High, _yesterday.AddDays(-1));
-        var latest = _repository.Add("Task", Priority.High, _yesterday.AddDays(-2));
-        TaskItem[] expected = [latest, middle, earliest];
+        var earliest = _repository.Add("Task", Priority.High, _yesterday.AddDays(-2));
+        TaskItem[] expected = [earliest, middle, latest];
 
         // When
         var result = _service.GetOverdue(_today);
@@ -116,9 +116,11 @@ public class TaskServiceTests
     public void GetOverdue_TaskWithFutureDueDate_IsExcluded()
     {
         // Given
+        var overdue = _repository.Add("Overdue", Priority.Medium, _yesterday);
         _repository.Add("Future due date", Priority.Medium, _tomorrow);
 
         // When + Then
-        Assert.Empty(_service.GetOverdue(_today));
+        var result = Assert.Single(_service.GetOverdue(_today));
+        Assert.Same(overdue, result);
     }
 }
