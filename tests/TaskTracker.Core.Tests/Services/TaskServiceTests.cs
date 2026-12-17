@@ -38,8 +38,8 @@ public class TaskServiceTests
         completed.Complete();
 
         // When + Then
-        var expected = Assert.Single(_service.GetPending());
-        Assert.Same(expected, pending);
+        var result = Assert.Single(_service.GetPending());
+        Assert.Same(result, pending);
     }
 
     [Fact]
